@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -19,6 +20,7 @@ import com.thelightphone.sdk.ui.gridUnitsAsDp
 import com.thelightphone.sdk.ui.lightClickable
 import io.github.sevgjan.watcher.engine.Bridge
 import io.github.sevgjan.watcher.engine.BridgeState
+import io.github.sevgjan.watcher.engine.Buttons
 import io.github.sevgjan.watcher.engine.CodeSenders
 import io.github.sevgjan.watcher.engine.Shortcut
 import io.github.sevgjan.watcher.engine.Shortcuts
@@ -207,7 +209,7 @@ class CodesScreen(sealedActivity: SealedLightActivity) : FeatureScreen(sealedAct
 class SideButtonScreen(sealedActivity: SealedLightActivity) : FeatureScreen(sealedActivity, "Side button") {
     private var on by mutableStateOf<Boolean?>(null)
 
-    override suspend fun load() { on = Bridge.appSwitchOn() }
+    override suspend fun load() { on = Bridge.appSwitchOn()?.let { it && Buttons.doublePress } }
 
     @Composable
     override fun Body() {
@@ -216,13 +218,46 @@ class SideButtonScreen(sealedActivity: SealedLightActivity) : FeatureScreen(seal
             ToggleRow("Double-press for last app", o) {
                 if (o == null) return@ToggleRow
                 change {
-                    val ok = Bridge.setAppSwitch(!o)
-                    on = Bridge.appSwitchOn() ?: o
+                    Buttons.doublePress = !o
+                    val ok = Bridge.setAppSwitch(Buttons.serviceWanted)
+                    load()
                     if (!ok) "Couldn't change it." else if (o) "Double-press is off." else "Double-press is on."
                 }
             }
         }
-        Note("Double-press the side button to jump to the app you had open before, and again to jump back. A single press still goes Home, a moment after you press it. It turns on an Android accessibility service that only sees which app is open and the side button; it reads nothing on screen. With the screen off the button works as usual.")
+        Note("Double-press the side button to jump to the app you had open before, and again to jump back. A single press still goes Home, a moment after you press it. It turns on an Android accessibility service that only sees which app is open, the side button and the scroll wheel; it reads nothing on screen. With the screen off the button works as usual.")
+    }
+}
+
+/** A small tick for each step of the scroll wheel, everywhere on the phone. */
+class WheelScreen(sealedActivity: SealedLightActivity) : FeatureScreen(sealedActivity, "Scroll wheel") {
+    private var on by mutableStateOf<Boolean?>(null)
+    private var tick by mutableIntStateOf(Buttons.tickMs)
+
+    override suspend fun load() { on = Bridge.appSwitchOn()?.let { it && Buttons.wheelTicks } }
+
+    @Composable
+    override fun Body() {
+        WithBridge(onReady = { load() }) {
+            val o = on
+            ToggleRow("Tick as it turns", o) {
+                if (o == null) return@ToggleRow
+                change {
+                    Buttons.wheelTicks = !o
+                    val ok = Bridge.setAppSwitch(Buttons.serviceWanted)
+                    load()
+                    if (!ok) "Couldn't change it." else if (o) "Wheel ticks are off." else "Wheel ticks are on."
+                }
+            }
+            if (o == true) {
+                ActionRow("Strength", Buttons.tickName(tick)) {
+                    val lengths = Buttons.TICK_LENGTHS
+                    tick = lengths[(lengths.indexOf(tick) + 1) % lengths.size]
+                    Buttons.tickMs = tick
+                }
+            }
+        }
+        Note("A short vibration for each step of the scroll wheel, in every app and on LightOS's own screens, so you can feel it turn. The wheel works as before. It uses the same accessibility service as the side button, which sees only the wheel, the side button and which app is open. It follows the phone's vibrate-on-touch setting, and stays quiet with the screen off.")
     }
 }
 

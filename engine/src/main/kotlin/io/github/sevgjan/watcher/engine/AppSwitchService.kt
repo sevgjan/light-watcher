@@ -35,6 +35,8 @@ class AppHistory(private val max: Int = 8) {
 }
 
 /**
+ * The hardware buttons: a tick for each scroll-wheel step ([Buttons.wheelTicks]), and the side button below.
+ *
  * Double-press the side button to flip between the last two apps. The side button is a plain Home key on
  * the LP3. A single press still goes Home, after a short wait to be sure no second press follows; a
  * double press goes to the previous app instead. With the screen off the key is left alone, so it wakes the
@@ -70,8 +72,13 @@ class AppSwitchService : AccessibilityService() {
     }
 
     override fun onKeyEvent(event: KeyEvent): Boolean {
-        if (event.keyCode != KeyEvent.KEYCODE_HOME) return false
-        if (!getSystemService(PowerManager::class.java).isInteractive) return false
+        if (WheelKeys.isWheel(event.keyCode)) {
+            // A tick per step; the key itself goes on to the app as always.
+            if (event.action == KeyEvent.ACTION_DOWN && Buttons.wheelTicks && isInteractive()) WheelHaptics.tick(this)
+            return false
+        }
+        if (event.keyCode != KeyEvent.KEYCODE_HOME || !Buttons.doublePress) return false
+        if (!isInteractive()) return false
         if (event.action == KeyEvent.ACTION_UP) {
             if (waitingForSecond) {
                 handler.removeCallbacks(goHome)
@@ -84,6 +91,8 @@ class AppSwitchService : AccessibilityService() {
         }
         return true
     }
+
+    private fun isInteractive() = getSystemService(PowerManager::class.java).isInteractive
 
     private fun switchApp() {
         val pkg = history.target()

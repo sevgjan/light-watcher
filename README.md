@@ -18,6 +18,7 @@ Watcher is a sideloaded app: you install it yourself over USB. It isn't part of 
 - **Text codes.** When a text from a sender you've added (your bank, say) arrives, its one-time code appears in a big box over the app you're in, so you don't have to leave a banking app to read it.
 - **Battery.** LightOS ships with Android's doze switched off, so the phone never really rests when unused. **Deep sleep** turns it on. **Wi-Fi off at night** switches Wi-Fi off ten minutes after the screen goes off during the hours you choose, and back on when you use the phone or in the morning: on many home networks the LP3's Wi-Fi wakes the phone for every announcement other devices make, so a night on cellular uses far less.
 - **Side button.** Double-press to jump back to the app you used before, and again to jump back. A single press still goes Home.
+- **Scroll wheel.** A small vibration for each step of the wheel, in every app and on LightOS's own screens, so you can feel it turn. Light, medium or strong.
 - **Bluetooth pairing.** LightOS's own pairing prompt crashes when a car or keyboard shows a key to type. Watcher opens its own key screen instead.
 - **Screen size.** Shrinks everything so the buttons of apps built for taller phones fit on screen, and back.
 - **Android settings.** Opens the full Android settings, keyboards and languages, which LightOS hides.
@@ -83,7 +84,7 @@ No account, no tracking, no analytics, no ads. Watcher's only network connection
 
 - **Texts:** with Text codes on, Watcher receives incoming texts, ignores every one that isn't from a sender you added without reading it, and shows the code from the rest. Nothing is saved or sent.
 - **Clock detection:** an accessibility service that looks only at LightOS's screen, and only for the view id of the clock's home circle. It reads no text and no other app's screen.
-- **Double-press:** a separate accessibility service that sees which app is in front and the side button's presses, nothing on screen.
+- **Double-press and wheel ticks:** a separate accessibility service that sees which app is in front, the side button's presses and the scroll wheel's steps, nothing on screen.
 - **Bluetooth pairing:** sees only the device being paired.
 
 ## Build

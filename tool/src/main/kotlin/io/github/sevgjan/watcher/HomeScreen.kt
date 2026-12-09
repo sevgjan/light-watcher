@@ -10,6 +10,7 @@ import com.thelightphone.sdk.SealedLightActivity
 import com.thelightphone.sdk.SimpleLightScreen
 import io.github.sevgjan.watcher.engine.Bridge
 import io.github.sevgjan.watcher.engine.BridgeState
+import io.github.sevgjan.watcher.engine.Buttons
 import io.github.sevgjan.watcher.engine.CodeSenders
 import io.github.sevgjan.watcher.engine.Shortcuts
 import io.github.sevgjan.watcher.engine.Watcher
@@ -71,8 +72,11 @@ class HomeScreen(sealedActivity: SealedLightActivity) : SimpleLightScreen<Unit>(
                 true -> CodeSenders.all().size.let { "On · $it sender${if (it == 1) "" else "s"}" }
                 false -> "Off"
             }) { navigateTo({ CodesScreen(it) }) }
-            ActionRow("Side button", "Double-press for last app: ${onOff(status.appSwitch).lowercase()}") {
+            ActionRow("Side button", "Double-press for last app: ${onOff(status.appSwitch?.let { it && Buttons.doublePress }).lowercase()}") {
                 navigateTo({ SideButtonScreen(it) })
+            }
+            ActionRow("Scroll wheel", "Ticks: ${onOff(status.appSwitch?.let { it && Buttons.wheelTicks }).lowercase()}") {
+                navigateTo({ WheelScreen(it) })
             }
             ActionRow("Bluetooth pairing", "Pairing helper: ${onOff(status.pairing).lowercase()}") {
                 navigateTo({ PairingScreen(it) })

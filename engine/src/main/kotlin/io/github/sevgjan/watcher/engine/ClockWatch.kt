@@ -3,6 +3,7 @@ package io.github.sevgjan.watcher.engine
 import android.accessibilityservice.AccessibilityService
 import android.content.ContentProvider
 import android.content.ContentValues
+import android.content.Context
 import android.content.Intent
 import android.database.Cursor
 import android.net.Uri
@@ -20,15 +21,29 @@ import android.view.accessibility.AccessibilityNodeInfo
 object ClockState {
     /** The service is running; without it nobody knows, and [showing] means nothing. */
     @Volatile var watching = false
-        internal set
+        private set
 
     @Volatile var showing = false
         private set
 
-    internal fun set(now: Boolean) {
+    /** What [ClockProvider] serves; other apps observe it instead of asking every second. */
+    val URI: Uri = Uri.parse("content://io.github.sevgjan.watcher.clock")
+
+    internal fun setWatching(c: Context, now: Boolean) {
+        if (now == watching) return
+        watching = now
+        announce(c)
+    }
+
+    internal fun set(c: Context, now: Boolean) {
         if (now == showing) return
         showing = now
         ShortcutPanel.clockChanged(now)
+        announce(c)
+    }
+
+    private fun announce(c: Context) {
+        runCatching { c.contentResolver.notifyChange(URI, null) }
     }
 
     /** The view ids LightOS gives its home circle (only on the clock). */
@@ -48,7 +63,7 @@ class ClockWatchService : AccessibilityService() {
     private val check = Runnable { evaluate() }
 
     override fun onServiceConnected() {
-        ClockState.watching = true
+        ClockState.setWatching(this, true)
         evaluate()
     }
 
@@ -62,7 +77,7 @@ class ClockWatchService : AccessibilityService() {
 
     private fun evaluate() {
         val root = runCatching { rootInActiveWindow }.getOrNull()
-        ClockState.set(root != null && root.packageName?.toString() == ClockScreen.LIGHTOS && hasMarker(root, 0))
+        ClockState.set(this, root != null && root.packageName?.toString() == ClockScreen.LIGHTOS && hasMarker(root, 0))
     }
 
     private fun hasMarker(node: AccessibilityNodeInfo, depth: Int): Boolean {
@@ -79,7 +94,7 @@ class ClockWatchService : AccessibilityService() {
 
     override fun onUnbind(intent: Intent?): Boolean {
         handler.removeCallbacks(check)
-        ClockState.watching = false
+        ClockState.setWatching(this, false)
         return super.onUnbind(intent)
     }
 
@@ -92,7 +107,9 @@ class ClockWatchService : AccessibilityService() {
 
 /**
  * `content://io.github.sevgjan.watcher.clock`, method "clock": a Bundle with "watching" and "showing".
- * Apps that draw on LightOS's clock ask this, once a second while their panel could show.
+ * Apps that draw on LightOS's clock ask this. Since 0.6.1 every change is announced with
+ * `notifyChange` on that URI, and "notifies" says so: such apps observe the URI instead of asking every
+ * second.
  */
 class ClockProvider : ContentProvider() {
     override fun onCreate() = true
@@ -102,6 +119,7 @@ class ClockProvider : ContentProvider() {
         return Bundle().apply {
             putBoolean("watching", ClockState.watching)
             putBoolean("showing", ClockState.showing)
+            putBoolean("notifies", true)
         }
     }
 
