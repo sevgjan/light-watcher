@@ -36,6 +36,7 @@ class AppHistory(private val max: Int = 8) {
 
 /**
  * The hardware buttons: a tick for each scroll-wheel step ([Buttons.wheelTicks]), and the side button below.
+ * It also passes on which app is in front, for apps that get a small screen ([AutoDensity]).
  *
  * Double-press the side button to flip between the last two apps. The side button is a plain Home key on
  * the LP3. A single press still goes Home, after a short wait to be sure no second press follows; a
@@ -64,12 +65,20 @@ class AppSwitchService : AccessibilityService() {
         // Activities have their own class names; dialogs, toasts and overlays report android.* ones.
         val cls = event.className?.toString().orEmpty()
         if (cls.startsWith("android.") || cls.startsWith("com.android.systemui")) return
+        val before = history.front
         when {
             pkg in homePackages -> history.homeShown()
-            pkg == "com.android.systemui" || packageManager.getLaunchIntentForPackage(pkg) == null -> Unit
+            pkg == "com.android.systemui" || packageManager.getLaunchIntentForPackage(pkg) == null -> return
             else -> history.appOpened(pkg)
         }
+        if (history.front != before || !reported) {
+            reported = true
+            AutoDensity.frontChanged(history.front)
+        }
     }
+
+    /** Whether the app in front has been passed on since the service started. */
+    private var reported = false
 
     override fun onKeyEvent(event: KeyEvent): Boolean {
         if (WheelKeys.isWheel(event.keyCode)) {

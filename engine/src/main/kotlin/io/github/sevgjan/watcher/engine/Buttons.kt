@@ -36,7 +36,7 @@ object Buttons {
     fun tickName(ms: Int) = when (ms) { 15 -> "Light"; 25 -> "Medium"; 40 -> "Strong"; else -> "$ms ms" }
 
     /** Whether the service should be running at all. */
-    val serviceWanted get() = doublePress || wheelTicks
+    val serviceWanted get() = doublePress || wheelTicks || AutoDensity.sizes.isNotEmpty()
 }
 
 /**

@@ -18,6 +18,7 @@ import com.thelightphone.sdk.ui.LightText
 import com.thelightphone.sdk.ui.LightTextVariant
 import com.thelightphone.sdk.ui.gridUnitsAsDp
 import com.thelightphone.sdk.ui.lightClickable
+import io.github.sevgjan.watcher.engine.AutoDensity
 import io.github.sevgjan.watcher.engine.Bridge
 import io.github.sevgjan.watcher.engine.BridgeState
 import io.github.sevgjan.watcher.engine.Buttons
@@ -347,9 +348,6 @@ class BatteryScreen(sealedActivity: SealedLightActivity) : FeatureScreen(sealedA
     }
 }
 
-/** The screen size used for tall-phone apps, as a toggle. */
-private const val SMALL_DPI = 300
-
 /** Makes everything smaller, for apps built for taller phones. */
 class ScreenSizeScreen(sealedActivity: SealedLightActivity) : FeatureScreen(sealedActivity, "Screen size") {
     private var density by mutableStateOf<Bridge.Density?>(null)
@@ -364,13 +362,37 @@ class ScreenSizeScreen(sealedActivity: SealedLightActivity) : FeatureScreen(seal
             ToggleRow("Small screen", d?.let { small }, d?.let { if (small) "${it.current} dpi (normal is ${it.physical})" else "${it.physical} dpi" }) {
                 if (d == null) return@ToggleRow
                 change {
-                    val ok = Bridge.setDensity(if (small) null else SMALL_DPI)
+                    val ok = Bridge.setDensity(if (small) null else AutoDensity.SMALL_DPI)
                     density = Bridge.density() ?: d
                     if (!ok) "Couldn't change it." else if (small) "Normal size." else "Small screen on."
                 }
             }
         }
-        Note("Makes everything on the phone smaller so more fits. Turn it on before opening an app whose buttons are hidden off the bottom, and off again afterwards. It applies to the whole phone and stays until you turn it off.")
+        Note("Makes everything on the phone smaller so more fits. It applies to the whole phone and stays until you turn it off.")
+        Section("Per app")
+        for (app in apps) {
+            val dpi = sizes[app.packageName]
+            ActionRow(app.label, dpi?.let { "$it dpi" } ?: "Default") {
+                val next = AutoDensity.next(dpi)
+                AutoDensity.set(app.packageName, next)
+                sizes = AutoDensity.sizes
+                change {
+                    if (Bridge.state.value != BridgeState.Ready) Bridge.connect()
+                    if (!Bridge.setAppSwitch(Buttons.serviceWanted)) "This needs the debug bridge." else null
+                }
+            }
+        }
+        Note("Tap an app to choose its size: ${AutoDensity.SIZES.joinToString(", ")} dpi, or Default. The screen changes to that size when the app comes to the front and goes back when you leave it, so apps whose buttons are hidden off the bottom just work. Smaller numbers fit more. The app redraws once as it changes.")
+        Note("It uses the side button's accessibility service to know which app is in front, and the debug bridge to change the size, so after a restart it waits until you run adb tcpip 5555 again.")
+    }
+
+    private var apps by mutableStateOf<List<WatchedApp>>(emptyList())
+    private var sizes by mutableStateOf(AutoDensity.sizes)
+
+    override fun willShow() {
+        apps = Watcher.apps()
+        sizes = AutoDensity.sizes
+        super.willShow()
     }
 }
 

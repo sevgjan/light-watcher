@@ -20,7 +20,7 @@ Watcher is a sideloaded app: you install it yourself over USB. It isn't part of 
 - **Side button.** Double-press to jump back to the app you used before, and again to jump back. A single press still goes Home.
 - **Scroll wheel.** A small vibration for each step of the wheel, in every app and on LightOS's own screens, so you can feel it turn. Light, medium or strong.
 - **Bluetooth pairing.** LightOS's own pairing prompt crashes when a car or keyboard shows a key to type. Watcher opens its own key screen instead.
-- **Screen size.** Shrinks everything so the buttons of apps built for taller phones fit on screen, and back.
+- **Screen size.** Shrinks everything so the buttons of apps built for taller phones fit on screen, and back. Or give an app its own size: the screen changes when that app comes to the front and goes back when you leave it.
 - **Android settings.** Opens the full Android settings, keyboards and languages, which LightOS hides.
 - **Restart.** Turns the phone off and on again with two taps, without holding the side button.
 
@@ -84,7 +84,7 @@ No account, no tracking, no analytics, no ads. Watcher's only network connection
 
 - **Texts:** with Text codes on, Watcher receives incoming texts, ignores every one that isn't from a sender you added without reading it, and shows the code from the rest. Nothing is saved or sent.
 - **Clock detection:** an accessibility service that looks only at LightOS's screen, and only for the view id of the clock's home circle. It reads no text and no other app's screen.
-- **Double-press and wheel ticks:** a separate accessibility service that sees which app is in front, the side button's presses and the scroll wheel's steps, nothing on screen.
+- **Double-press, wheel ticks and per-app sizes:** a separate accessibility service that sees which app is in front, the side button's presses and the scroll wheel's steps, nothing on screen.
 - **Bluetooth pairing:** sees only the device being paired.
 
 ## Build

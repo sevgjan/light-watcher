@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import com.thelightphone.sdk.InitialScreen
 import com.thelightphone.sdk.SealedLightActivity
 import com.thelightphone.sdk.SimpleLightScreen
+import io.github.sevgjan.watcher.engine.AutoDensity
 import io.github.sevgjan.watcher.engine.Bridge
 import io.github.sevgjan.watcher.engine.BridgeState
 import io.github.sevgjan.watcher.engine.Buttons
@@ -86,7 +87,7 @@ class HomeScreen(sealedActivity: SealedLightActivity) : SimpleLightScreen<Unit>(
                 d == null -> NEEDS_BRIDGE
                 d.override != null && d.override != d.physical -> "Small (${d.current} dpi)"
                 else -> "Normal"
-            }) { navigateTo({ ScreenSizeScreen(it) }) }
+            } + AutoDensity.sizes.size.let { if (it == 0) "" else " · auto for $it app${if (it == 1) "" else "s"}" }) { navigateTo({ ScreenSizeScreen(it) }) }
             ActionRow("Android settings", "The ones LightOS hides") { navigateTo({ AndroidSettingsScreen(it) }) }
             ActionRow("Restart", "Turn the phone off and on") { navigateTo({ RestartScreen(it) }) }
             ActionRow("Debug bridge", when (bridge) {
